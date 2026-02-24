@@ -1,0 +1,644 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MedAssist — Hospital AI Assistant</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --navy: #0a1628;
+    --navy-mid: #112240;
+    --navy-light: #1a3355;
+    --teal: #00b4d8;
+    --teal-light: #90e0ef;
+    --teal-glow: rgba(0,180,216,0.15);
+    --white: #f8fafc;
+    --muted: #8fa8c8;
+    --card: rgba(17,34,64,0.85);
+    --border: rgba(0,180,216,0.2);
+    --success: #22c55e;
+    --warning: #f59e0b;
+  }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--navy);
+    color: var(--white);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  /* Animated background */
+  .bg-mesh {
+    position: fixed; inset: 0; z-index: 0;
+    background:
+      radial-gradient(ellipse 80% 60% at 20% 0%, rgba(0,180,216,0.12) 0%, transparent 60%),
+      radial-gradient(ellipse 60% 50% at 80% 100%, rgba(0,100,180,0.1) 0%, transparent 60%),
+      linear-gradient(160deg, #0a1628 0%, #0d1e3a 50%, #0a1628 100%);
+  }
+
+  .grid-overlay {
+    position: fixed; inset: 0; z-index: 0;
+    background-image:
+      linear-gradient(rgba(0,180,216,0.04) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,180,216,0.04) 1px, transparent 1px);
+    background-size: 40px 40px;
+  }
+
+  /* Header */
+  header {
+    position: relative; z-index: 10;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 16px 28px;
+    background: rgba(10,22,40,0.9);
+    border-bottom: 1px solid var(--border);
+    backdrop-filter: blur(20px);
+  }
+
+  .logo {
+    display: flex; align-items: center; gap: 12px;
+  }
+
+  .logo-icon {
+    width: 38px; height: 38px;
+    background: linear-gradient(135deg, var(--teal), #0077b6);
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px;
+    box-shadow: 0 0 20px rgba(0,180,216,0.4);
+  }
+
+  .logo-text {
+    font-family: 'DM Serif Display', serif;
+    font-size: 1.4rem;
+    letter-spacing: -0.02em;
+    color: var(--white);
+  }
+
+  .logo-text span { color: var(--teal); }
+
+  .header-status {
+    display: flex; align-items: center; gap: 8px;
+    font-size: 0.78rem; color: var(--muted); font-weight: 500;
+    letter-spacing: 0.05em; text-transform: uppercase;
+  }
+
+  .pulse-dot {
+    width: 8px; height: 8px; border-radius: 50%;
+    background: var(--success);
+    box-shadow: 0 0 8px var(--success);
+    animation: pulse 2s ease-in-out infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.6; transform: scale(0.85); }
+  }
+
+  .header-actions {
+    display: flex; gap: 8px;
+  }
+
+  .btn-icon {
+    width: 36px; height: 36px; border-radius: 8px;
+    background: var(--navy-mid); border: 1px solid var(--border);
+    color: var(--muted); cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 15px; transition: all 0.2s;
+  }
+  .btn-icon:hover { background: var(--navy-light); color: var(--white); border-color: var(--teal); }
+
+  /* Main layout */
+  .app {
+    position: relative; z-index: 5;
+    display: flex; flex: 1; height: calc(100vh - 69px);
+    overflow: hidden;
+  }
+
+  /* Sidebar */
+  .sidebar {
+    width: 280px; flex-shrink: 0;
+    background: rgba(10,22,40,0.7);
+    border-right: 1px solid var(--border);
+    display: flex; flex-direction: column;
+    padding: 20px 16px;
+    gap: 6px;
+    overflow-y: auto;
+  }
+
+  .sidebar-section-label {
+    font-size: 0.68rem; color: var(--muted); font-weight: 600;
+    letter-spacing: 0.1em; text-transform: uppercase;
+    padding: 12px 8px 6px;
+  }
+
+  .quick-topic {
+    display: flex; align-items: center; gap: 10px;
+    padding: 10px 12px; border-radius: 10px;
+    cursor: pointer; transition: all 0.2s;
+    border: 1px solid transparent;
+    font-size: 0.85rem; color: var(--muted); font-weight: 400;
+  }
+  .quick-topic:hover {
+    background: var(--teal-glow);
+    border-color: var(--border);
+    color: var(--white);
+  }
+  .quick-topic.active {
+    background: var(--teal-glow);
+    border-color: rgba(0,180,216,0.4);
+    color: var(--teal-light);
+  }
+  .quick-topic .icon { font-size: 16px; flex-shrink: 0; }
+
+  .disclaimer {
+    margin-top: auto;
+    padding: 12px; border-radius: 10px;
+    background: rgba(245,158,11,0.08);
+    border: 1px solid rgba(245,158,11,0.2);
+    font-size: 0.72rem; color: rgba(245,158,11,0.85); line-height: 1.5;
+  }
+  .disclaimer strong { display: block; margin-bottom: 3px; color: var(--warning); }
+
+  /* Chat area */
+  .chat-area {
+    flex: 1; display: flex; flex-direction: column;
+    overflow: hidden;
+  }
+
+  .messages {
+    flex: 1; overflow-y: auto;
+    padding: 28px 32px;
+    display: flex; flex-direction: column; gap: 20px;
+    scroll-behavior: smooth;
+  }
+
+  .messages::-webkit-scrollbar { width: 4px; }
+  .messages::-webkit-scrollbar-track { background: transparent; }
+  .messages::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+
+  /* Welcome card */
+  .welcome-card {
+    text-align: center; padding: 40px 20px;
+    animation: fadeUp 0.6s ease both;
+  }
+
+  .welcome-avatar {
+    width: 72px; height: 72px; border-radius: 20px;
+    background: linear-gradient(135deg, var(--teal), #0077b6);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 32px; margin: 0 auto 20px;
+    box-shadow: 0 0 40px rgba(0,180,216,0.35);
+  }
+
+  .welcome-card h2 {
+    font-family: 'DM Serif Display', serif;
+    font-size: 1.7rem; letter-spacing: -0.02em;
+    margin-bottom: 8px;
+  }
+
+  .welcome-card p {
+    color: var(--muted); font-size: 0.9rem; max-width: 360px;
+    margin: 0 auto 24px; line-height: 1.6;
+  }
+
+  .suggestion-chips {
+    display: flex; flex-wrap: wrap; gap: 8px;
+    justify-content: center;
+  }
+
+  .chip {
+    padding: 8px 16px; border-radius: 100px;
+    background: var(--card); border: 1px solid var(--border);
+    font-size: 0.8rem; color: var(--muted); cursor: pointer;
+    transition: all 0.2s; font-family: 'DM Sans', sans-serif;
+  }
+  .chip:hover {
+    background: var(--teal-glow);
+    border-color: rgba(0,180,216,0.5);
+    color: var(--teal-light);
+    transform: translateY(-1px);
+  }
+
+  /* Messages */
+  .message {
+    display: flex; gap: 12px; max-width: 80%;
+    animation: fadeUp 0.3s ease both;
+  }
+  .message.user { align-self: flex-end; flex-direction: row-reverse; }
+
+  .msg-avatar {
+    width: 34px; height: 34px; border-radius: 10px;
+    flex-shrink: 0; display: flex; align-items: center;
+    justify-content: center; font-size: 16px;
+  }
+  .bot .msg-avatar {
+    background: linear-gradient(135deg, var(--teal), #0077b6);
+    box-shadow: 0 0 14px rgba(0,180,216,0.3);
+  }
+  .user .msg-avatar {
+    background: var(--navy-light);
+    border: 1px solid var(--border);
+  }
+
+  .msg-bubble {
+    padding: 12px 16px; border-radius: 14px;
+    font-size: 0.875rem; line-height: 1.65;
+    max-width: 100%;
+  }
+  .bot .msg-bubble {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-top-left-radius: 4px;
+    color: var(--white);
+    backdrop-filter: blur(10px);
+  }
+  .user .msg-bubble {
+    background: linear-gradient(135deg, #0077b6, var(--teal));
+    border-top-right-radius: 4px;
+    color: var(--white);
+  }
+
+  .msg-time {
+    font-size: 0.68rem; color: var(--muted);
+    margin-top: 4px; padding: 0 4px;
+    text-align: right;
+  }
+  .bot .msg-time { text-align: left; }
+
+  /* Typing indicator */
+  .typing {
+    display: flex; gap: 5px; align-items: center;
+    padding: 14px 16px;
+  }
+  .typing span {
+    width: 7px; height: 7px; border-radius: 50%;
+    background: var(--teal); opacity: 0.7;
+    animation: bounce 1.2s ease-in-out infinite;
+  }
+  .typing span:nth-child(2) { animation-delay: 0.2s; }
+  .typing span:nth-child(3) { animation-delay: 0.4s; }
+
+  @keyframes bounce {
+    0%, 60%, 100% { transform: translateY(0); opacity: 0.7; }
+    30% { transform: translateY(-6px); opacity: 1; }
+  }
+
+  /* Tags in bot message */
+  .tag {
+    display: inline-block; padding: 2px 8px;
+    border-radius: 100px; font-size: 0.72rem; font-weight: 600;
+    margin-right: 4px; margin-bottom: 2px;
+  }
+  .tag.emergency { background: rgba(239,68,68,0.15); color: #f87171; border: 1px solid rgba(239,68,68,0.3); }
+  .tag.info { background: rgba(0,180,216,0.12); color: var(--teal-light); border: 1px solid var(--border); }
+  .tag.action { background: rgba(34,197,94,0.12); color: #86efac; border: 1px solid rgba(34,197,94,0.25); }
+
+  /* Input area */
+  .input-area {
+    padding: 20px 32px 24px;
+    background: rgba(10,22,40,0.8);
+    border-top: 1px solid var(--border);
+    backdrop-filter: blur(20px);
+  }
+
+  .input-row {
+    display: flex; gap: 10px; align-items: flex-end;
+  }
+
+  .input-wrapper {
+    flex: 1; position: relative;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    transition: border-color 0.2s;
+    overflow: hidden;
+  }
+  .input-wrapper:focus-within {
+    border-color: var(--teal);
+    box-shadow: 0 0 0 3px rgba(0,180,216,0.1);
+  }
+
+  textarea {
+    width: 100%; padding: 13px 16px;
+    background: transparent; border: none; outline: none;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.875rem; color: var(--white);
+    resize: none; max-height: 120px; min-height: 48px;
+    line-height: 1.5;
+  }
+  textarea::placeholder { color: var(--muted); }
+
+  .send-btn {
+    width: 48px; height: 48px; border-radius: 12px;
+    background: linear-gradient(135deg, var(--teal), #0077b6);
+    border: none; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    color: white; font-size: 18px;
+    transition: all 0.2s;
+    box-shadow: 0 4px 15px rgba(0,180,216,0.3);
+    flex-shrink: 0;
+  }
+  .send-btn:hover { transform: translateY(-1px); box-shadow: 0 6px 20px rgba(0,180,216,0.45); }
+  .send-btn:active { transform: translateY(0); }
+  .send-btn:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+
+  .input-footer {
+    display: flex; justify-content: space-between; align-items: center;
+    margin-top: 10px; font-size: 0.72rem; color: var(--muted);
+  }
+
+  .emergency-btn {
+    display: flex; align-items: center; gap: 6px;
+    padding: 6px 12px; border-radius: 100px;
+    background: rgba(239,68,68,0.1);
+    border: 1px solid rgba(239,68,68,0.3);
+    color: #f87171; font-size: 0.75rem; font-weight: 600;
+    cursor: pointer; transition: all 0.2s;
+    font-family: 'DM Sans', sans-serif;
+    letter-spacing: 0.03em;
+  }
+  .emergency-btn:hover { background: rgba(239,68,68,0.2); border-color: rgba(239,68,68,0.5); }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(12px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* Responsive */
+  @media (max-width: 680px) {
+    .sidebar { display: none; }
+    .messages { padding: 20px 16px; }
+    .input-area { padding: 16px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="bg-mesh"></div>
+<div class="grid-overlay"></div>
+
+<header>
+  <div class="logo">
+    <div class="logo-icon">🏥</div>
+    <div class="logo-text">Med<span>Assist</span></div>
+  </div>
+  <div class="header-status">
+    <div class="pulse-dot"></div>
+    AI Assistant Online
+  </div>
+  <div class="header-actions">
+    <button class="btn-icon" title="Clear chat" onclick="clearChat()">🗑</button>
+    <button class="btn-icon" title="Info">ℹ</button>
+  </div>
+</header>
+
+<div class="app">
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    <div class="sidebar-section-label">Quick Topics</div>
+
+    <div class="quick-topic" onclick="askQuestion('What are your hospital visiting hours?')">
+      <span class="icon">🕐</span> Visiting Hours
+    </div>
+    <div class="quick-topic" onclick="askQuestion('How do I schedule an appointment?')">
+      <span class="icon">📅</span> Book Appointment
+    </div>
+    <div class="quick-topic" onclick="askQuestion('What departments does the hospital have?')">
+      <span class="icon">🏢</span> Departments
+    </div>
+    <div class="quick-topic" onclick="askQuestion('What insurance plans do you accept?')">
+      <span class="icon">📋</span> Insurance & Billing
+    </div>
+    <div class="quick-topic" onclick="askQuestion('How do I access my medical records?')">
+      <span class="icon">📁</span> Medical Records
+    </div>
+    <div class="quick-topic" onclick="askQuestion('Where is the hospital located and how do I get there?')">
+      <span class="icon">📍</span> Location & Parking
+    </div>
+    <div class="quick-topic" onclick="askQuestion('What are the symptoms of a heart attack?')">
+      <span class="icon">❤️</span> Symptom Checker
+    </div>
+    <div class="quick-topic" onclick="askQuestion('How do I prepare for surgery?')">
+      <span class="icon">🔬</span> Pre-Surgery Guide
+    </div>
+    <div class="quick-topic" onclick="askQuestion('What medications should I avoid before a blood test?')">
+      <span class="icon">💊</span> Medication Info
+    </div>
+    <div class="quick-topic" onclick="askQuestion('How do I find a specialist doctor?')">
+      <span class="icon">👨‍⚕️</span> Find a Doctor
+    </div>
+
+    <div class="disclaimer">
+      <strong>⚠️ Medical Disclaimer</strong>
+      This assistant provides general information only. Always consult a qualified healthcare professional for medical advice.
+    </div>
+  </aside>
+
+  <!-- Chat -->
+  <div class="chat-area">
+    <div class="messages" id="messages">
+      <div class="welcome-card" id="welcome">
+        <div class="welcome-avatar">🏥</div>
+        <h2>Hello, I'm MedAssist</h2>
+        <p>Your AI-powered hospital guide. I can help with appointments, departments, general health questions, and more.</p>
+        <div class="suggestion-chips">
+          <div class="chip" onclick="askQuestion('How do I book an appointment?')">📅 Book Appointment</div>
+          <div class="chip" onclick="askQuestion('Where is the emergency room?')">🚨 Emergency Info</div>
+          <div class="chip" onclick="askQuestion('What are visiting hours?')">🕐 Visiting Hours</div>
+          <div class="chip" onclick="askQuestion('How do I find a specialist?')">👨‍⚕️ Find a Doctor</div>
+          <div class="chip" onclick="askQuestion('What should I bring to my appointment?')">📋 Appointment Prep</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="input-area">
+      <div class="input-row">
+        <div class="input-wrapper">
+          <textarea id="userInput" placeholder="Ask about appointments, symptoms, departments..." rows="1"
+            onkeydown="handleKey(event)" oninput="autoResize(this)"></textarea>
+        </div>
+        <button class="send-btn" id="sendBtn" onclick="sendMessage()">➤</button>
+      </div>
+      <div class="input-footer">
+        <span>Press Enter to send · Shift+Enter for new line</span>
+        <button class="emergency-btn" onclick="askQuestion('This is an emergency. What should I do?')">
+          🚨 Emergency Help
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const responses = {
+  greeting: [
+    "Hello! Welcome to MedAssist. I'm here to help you with hospital information, appointment scheduling, and general health guidance. How can I assist you today?"
+  ],
+  appointment: [
+    "To schedule an appointment at our hospital:\n\n<span class='tag action'>Step 1</span> Call our main line: <strong>(555) 800-CARE</strong>\n<span class='tag action'>Step 2</span> Use our online portal at <strong>myhealth.hospital.com</strong>\n<span class='tag action'>Step 3</span> Visit the registration desk (Mon–Fri, 7am–6pm)\n\nFor urgent same-day appointments, please call directly. Would you like help finding a specific specialist?"
+  ],
+  hours: [
+    "<span class='tag info'>Visiting Hours</span>\n\n<strong>General Wards:</strong> Daily 10:00 AM – 8:00 PM\n<strong>ICU / Critical Care:</strong> 11:00 AM – 1:00 PM & 5:00 PM – 7:00 PM (2 visitors max)\n<strong>Maternity:</strong> 24/7 for registered partners\n<strong>Pediatrics:</strong> Parents 24/7 · Others 10 AM – 7 PM\n\nPlease check in at the main reception and bring a valid photo ID."
+  ],
+  departments: [
+    "Our hospital has the following major departments:\n\n🫀 <strong>Cardiology</strong> — Heart & vascular care\n🧠 <strong>Neurology</strong> — Brain, spine & nervous system\n🦴 <strong>Orthopedics</strong> — Bones, joints & muscles\n🫁 <strong>Pulmonology</strong> — Lung & respiratory care\n👶 <strong>Pediatrics</strong> — Children's health (0–18)\n🎗 <strong>Oncology</strong> — Cancer diagnosis & treatment\n🏥 <strong>Emergency Medicine</strong> — 24/7 urgent care\n💊 <strong>Internal Medicine</strong> — General adult health\n\nWould you like to know more about a specific department?"
+  ],
+  insurance: [
+    "<span class='tag info'>Insurance & Billing</span>\n\nWe accept most major insurance plans including:\n• BlueCross BlueShield\n• Aetna, Cigna, UnitedHealth\n• Medicare & Medicaid\n• Humana, Kaiser Permanente\n\nFor uninsured patients, we offer <strong>financial assistance programs</strong> and <strong>payment plans</strong>. Contact our billing team at <strong>(555) 800-BILL</strong> or visit billing@hospital.com"
+  ],
+  records: [
+    "You can access your medical records in the following ways:\n\n<span class='tag action'>Online Portal</span> Log in at <strong>myhealth.hospital.com</strong> to view records, lab results, and prescriptions 24/7.\n\n<span class='tag action'>In-Person Request</span> Visit the Medical Records office (Mon–Fri 8am–5pm) with a photo ID.\n\n<span class='tag action'>Authorized Release</span> Complete a HIPAA release form to share records with another provider.\n\nProcessing typically takes 3–5 business days for physical copies."
+  ],
+  location: [
+    "<span class='tag info'>📍 Location</span>\n\n<strong>City General Hospital</strong>\n123 Healthcare Avenue, Medical District\n\n🚗 <strong>Parking:</strong> Free patient parking in Lot A & B (enter on Oak Street)\n🚌 <strong>Bus:</strong> Lines 14, 22, and 45 stop at Main Entrance\n🚇 <strong>Metro:</strong> MedCenter Station (5 min walk)\n\nMain Entrance is open 24/7. Need directions from a specific area?"
+  ],
+  emergency: [
+    "<span class='tag emergency'>🚨 EMERGENCY INFORMATION</span>\n\nIf this is a <strong>life-threatening emergency</strong>, call <strong>911 immediately</strong> or go to the nearest Emergency Room.\n\n<strong>Our ER Address:</strong> 123 Healthcare Ave, Emergency Wing (East Side)\n<strong>ER Phone:</strong> (555) 800-9911\n<strong>ER Hours:</strong> Open 24/7, 365 days\n\nDo not delay seeking emergency care. For non-emergency urgent issues, our Urgent Care is available 7AM–11PM daily."
+  ],
+  heartattack: [
+    "<span class='tag emergency'>Heart Attack Warning Signs</span>\n\nCall <strong>911 immediately</strong> if you or someone experiences:\n\n❗ Chest pain or pressure (lasting >2–3 min)\n❗ Pain spreading to arm, neck, jaw, or back\n❗ Shortness of breath\n❗ Cold sweat, nausea, or lightheadedness\n❗ Sudden fatigue (especially in women)\n\n<strong>Act FAST</strong> — every minute matters. Do not drive yourself to the ER.\n\nThis is general information only. Always call emergency services for suspected heart attacks."
+  ],
+  surgery: [
+    "Here's how to prepare for surgery at our hospital:\n\n<span class='tag info'>Before Surgery</span>\n• Fast (no food/drink) as instructed — usually 8–12 hrs prior\n• Stop blood thinners per your doctor's advice\n• Remove all jewelry and nail polish\n• Arrange a ride home (you cannot drive after anesthesia)\n\n<span class='tag info'>What to Bring</span>\n• Photo ID & insurance card\n• List of current medications\n• Comfortable loose clothing\n• Eyeglasses (no contacts)\n\nYour surgical team will provide specific instructions before your procedure."
+  ],
+  medication: [
+    "Before a blood test, certain medications and substances may affect results:\n\n<strong>Generally avoid 24–48 hrs before fasting tests:</strong>\n• Cholesterol medications (statins)\n• High-dose vitamins/supplements\n• Alcohol consumption\n\n<strong>Usually safe to continue:</strong>\n• Blood pressure medications\n• Most daily prescribed medications\n• Water (stay hydrated!)\n\n⚠️ <strong>Never stop prescribed medications</strong> without consulting your doctor first. Ask your ordering physician for specific guidance based on your test type."
+  ],
+  doctor: [
+    "To find the right specialist:\n\n<span class='tag action'>1. Use Our Online Directory</span>\n→ myhealth.hospital.com/find-a-doctor\nSearch by specialty, language, insurance, and availability.\n\n<span class='tag action'>2. Call Patient Services</span>\n→ (555) 800-CARE\nOur coordinators match you with the right specialist.\n\n<span class='tag action'>3. Get a Referral</span>\nIf needed, your primary care physician can provide a referral, which may be required by your insurance.\n\nWould you like me to help narrow down a specific specialty?"
+  ],
+  default: [
+    "Thank you for your question. I can help with information about our hospital services, appointments, departments, visiting hours, and general health topics.\n\nFor specific medical advice or emergencies, please contact our staff directly at <strong>(555) 800-CARE</strong> or visit our Emergency Department if needed.\n\nCould you rephrase your question or choose from one of our quick topics on the left?",
+    "That's a great question! I'm best equipped to help with hospital logistics — appointments, departments, billing, and general health information.\n\nFor detailed medical advice, please speak with one of our qualified healthcare professionals. You can reach us at <strong>(555) 800-CARE</strong>.\n\nIs there something specific about our services I can clarify?",
+  ]
+};
+
+function matchResponse(text) {
+  text = text.toLowerCase();
+  if (/hello|hi|hey|good morning|good afternoon/.test(text)) return responses.greeting[0];
+  if (/appointment|book|schedule|visit|consult/.test(text)) return responses.appointment[0];
+  if (/hour|visiting|visit time|open/.test(text)) return responses.hours[0];
+  if (/department|unit|wing|ward|specialty|specialit/.test(text)) return responses.departments[0];
+  if (/insurance|billing|bill|pay|cost|price|afford/.test(text)) return responses.insurance[0];
+  if (/record|history|report|result|lab/.test(text)) return responses.records[0];
+  if (/location|address|parking|direction|how to get|transit|bus|metro/.test(text)) return responses.location[0];
+  if (/emergency|urgent|911|ambulance|critical|chest pain|call 911/.test(text)) return responses.emergency[0];
+  if (/heart attack|cardiac|stroke|chest tighten/.test(text)) return responses.heartattack[0];
+  if (/surgery|operation|pre-op|pre op|surgical/.test(text)) return responses.surgery[0];
+  if (/medication|medicine|drug|blood test|fasting|lab test/.test(text)) return responses.medication[0];
+  if (/doctor|specialist|physician|find a doc|referral/.test(text)) return responses.doctor[0];
+  return responses.default[Math.floor(Math.random() * responses.default.length)];
+}
+
+let isTyping = false;
+
+function getTime() {
+  return new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+}
+
+function addMessage(text, sender) {
+  const welcome = document.getElementById('welcome');
+  if (welcome) welcome.remove();
+
+  const container = document.getElementById('messages');
+  const div = document.createElement('div');
+  div.className = `message ${sender}`;
+
+  const avatar = sender === 'bot' ? '🏥' : '👤';
+  div.innerHTML = `
+    <div class="msg-avatar">${avatar}</div>
+    <div>
+      <div class="msg-bubble">${text}</div>
+      <div class="msg-time">${getTime()}</div>
+    </div>
+  `;
+  container.appendChild(div);
+  container.scrollTop = container.scrollHeight;
+}
+
+function showTyping() {
+  const container = document.getElementById('messages');
+  const div = document.createElement('div');
+  div.className = 'message bot';
+  div.id = 'typing-indicator';
+  div.innerHTML = `
+    <div class="msg-avatar">🏥</div>
+    <div class="msg-bubble">
+      <div class="typing"><span></span><span></span><span></span></div>
+    </div>
+  `;
+  container.appendChild(div);
+  container.scrollTop = container.scrollHeight;
+}
+
+function removeTyping() {
+  const el = document.getElementById('typing-indicator');
+  if (el) el.remove();
+}
+
+function sendMessage(text) {
+  if (isTyping) return;
+  const input = document.getElementById('userInput');
+  const message = text || input.value.trim();
+  if (!message) return;
+
+  addMessage(message, 'user');
+  if (!text) { input.value = ''; autoResize(input); }
+
+  isTyping = true;
+  document.getElementById('sendBtn').disabled = true;
+  showTyping();
+
+  const delay = 800 + Math.random() * 700;
+  setTimeout(() => {
+    removeTyping();
+    const reply = matchResponse(message);
+    addMessage(reply, 'bot');
+    isTyping = false;
+    document.getElementById('sendBtn').disabled = false;
+  }, delay);
+}
+
+function askQuestion(q) {
+  document.querySelectorAll('.quick-topic').forEach(el => el.classList.remove('active'));
+  sendMessage(q);
+}
+
+function handleKey(e) {
+  if (e.key === 'Enter' && !e.shiftKey) {
+    e.preventDefault();
+    sendMessage();
+  }
+}
+
+function autoResize(el) {
+  el.style.height = 'auto';
+  el.style.height = Math.min(el.scrollHeight, 120) + 'px';
+}
+
+function clearChat() {
+  const container = document.getElementById('messages');
+  container.innerHTML = `
+    <div class="welcome-card" id="welcome">
+      <div class="welcome-avatar">🏥</div>
+      <h2>Hello, I'm MedAssist</h2>
+      <p>Your AI-powered hospital guide. I can help with appointments, departments, general health questions, and more.</p>
+      <div class="suggestion-chips">
+        <div class="chip" onclick="askQuestion('How do I book an appointment?')">📅 Book Appointment</div>
+        <div class="chip" onclick="askQuestion('Where is the emergency room?')">🚨 Emergency Info</div>
+        <div class="chip" onclick="askQuestion('What are visiting hours?')">🕐 Visiting Hours</div>
+        <div class="chip" onclick="askQuestion('How do I find a specialist?')">👨‍⚕️ Find a Doctor</div>
+        <div class="chip" onclick="askQuestion('What should I bring to my appointment?')">📋 Appointment Prep</div>
+      </div>
+    </div>
+  `;
+}
+</script>
+</body>
+</html>
